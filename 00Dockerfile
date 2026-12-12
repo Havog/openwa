@@ -1,7 +1,7 @@
 # OpenWA - Hugging Face Space Dockerfile
 # Inherits from production build with HF port 7860 exposure
 
-FROM --platform=$BUILDPLATFORM docker.io/node:22-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee AS builder
+FROM --platform=$BUILDPLATFORM docker.io/node:22-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS builder
 
 WORKDIR /app
 
@@ -18,7 +18,7 @@ RUN PUPPETEER_SKIP_DOWNLOAD=true npm ci --include=dev
 COPY . .
 RUN npm run build && npm run dashboard:ci -- --include=dev && npm run dashboard:build && rm -f dist/*.tsbuildinfo
 
-FROM docker.io/node:22-slim@sha256:e9f565d32859f0cbfb52125eafe8be39390f24dac302dc3cdf566e8ba3ab21ee AS production
+FROM docker.io/node:22-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS production
 
 ENV NODE_ENV=production
 # Hugging Face Spaces default port
