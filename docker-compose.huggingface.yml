@@ -1,0 +1,81 @@
+version: '3.8'
+
+services:
+  # Traefik Reverse Proxy for Hugging Face Space (port 7860)
+  traefik:
+    image: traefik:v3.0
+    container_name: openwa-traefik
+    restart: unless-stopped
+    ports:
+      - "7860:7860"
+    command:
+      - "--api.insecure=true"
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:7860"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - openwa-network
+
+  # OpenWA Backend API
+  openwa-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: openwa-api
+    restart: unless-stopped
+    stop_grace_period: 90s
+    networks:
+      - openwa-network
+    security_opt:
+      - 'no-new-privileges:true'
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - KILL
+      - SETGID
+      - SETUID
+    read_only: true
+    tmpfs:
+      - /tmp
+    pids_limit: 2048
+    mem_limit: 2g
+    expose:
+      - '2785'
+    environment:
+      - NODE_ENV=production
+      - TZ=UTC
+      - HOME=/tmp
+      - XDG_CONFIG_HOME=/tmp/.config
+      - XDG_CACHE_HOME=/tmp/.cache
+      - PORT=2785
+      - LOG_LEVEL=info
+      - DATABASE_TYPE=sqlite
+      - DATABASE_NAME=./data/openwa.sqlite
+      - DATABASE_SYNCHRONIZE=true
+      - AUTO_START_SESSIONS=true
+      - SERVE_DASHBOARD=true
+    volumes:
+      - openwa-data:/app/data
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.openwa.rule=PathPrefix(`/`)"
+      - "traefik.http.routers.openwa.entrypoints=web"
+      - "traefik.http.services.openwa.loadbalancer.server.port=2785"
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:2785/api/health/ready']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  openwa-data:
+
+networks:
+  openwa-network:
+    driver: bridge
